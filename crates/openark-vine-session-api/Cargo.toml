@@ -23,7 +23,6 @@ workspace = true
 default = []
 std = [
     "clap?/std",
-    "jiff/std",
     # "k8s-openapi?/std",
     "regex/std",
     # "schemars?/std",
@@ -37,7 +36,7 @@ clap = ["dep:clap", "std"]
 client = ["dep:async-trait", "dep:http", "openark-core/client", "serde", "std"]
 kube = ["kube/client", "kube/derive", "schemars", "std"]
 schemars = ["dep:schemars", "k8s-openapi/schemars", "serde"]
-serde = ["dep:serde", "jiff/serde", "dep:serde-json", "url/serde"]
+serde = ["dep:serde", "dep:serde-json", "url/serde"]
 
 # Async trait bounds
 send = ["openark-core?/send"]
@@ -50,7 +49,6 @@ async-trait = { workspace = true, optional = true }
 clap = { workspace = true, optional = true, features = ["derive"] }
 http = { workspace = true, optional = true }
 k8s-openapi = { workspace = true }
-jiff = { workspace = true, features = ["alloc"] }
 kube = { workspace = true }
 kube-quantity = { workspace = true }
 regex = { workspace = true }

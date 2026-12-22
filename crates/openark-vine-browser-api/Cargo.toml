@@ -70,7 +70,6 @@ http = { workspace = true, optional = true }
 jiff = { workspace = true, features = ["alloc"] }
 schemars = { workspace = true, optional = true, features = [
     "derive",
-    "jiff02",
     "url2",
 ] }
 serde = { workspace = true, optional = true, features = ["alloc", "derive"] }

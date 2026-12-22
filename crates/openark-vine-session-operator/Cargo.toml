@@ -63,12 +63,10 @@ anyhow = { workspace = true, features = ["std"] }
 clap = { workspace = true, features = ["derive", "std"] }
 convert-case = { workspace = true }
 futures = { workspace = true, features = ["std"] }
-jiff = { workspace = true, features = ["std"] }
 k8s-openapi = { workspace = true, features = [
     # "std",
 ] }
 kube = { workspace = true, features = ["runtime"] }
-kcr-argoproj-io = { workspace = true }
 serde-json = { workspace = true, features = ["std"] }
 strum = { workspace = true, features = ["derive"] }
 tokio = { workspace = true, features = ["full"] }

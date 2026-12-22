@@ -368,13 +368,6 @@ impl Node for super::Server {
                 csi::NodeServiceCapability {
                     r#type: Some(csi::node_service_capability::Type::Rpc(
                         csi::node_service_capability::Rpc {
-                            r#type: csi::node_service_capability::rpc::Type::VolumeCondition as _,
-                        },
-                    )),
-                },
-                csi::NodeServiceCapability {
-                    r#type: Some(csi::node_service_capability::Type::Rpc(
-                        csi::node_service_capability::Rpc {
                             r#type: csi::node_service_capability::rpc::Type::SingleNodeMultiWriter
                                 as _,
                         },
@@ -384,11 +377,25 @@ impl Node for super::Server {
         }))
     }
 
+    async fn node_get_volume_health(
+        &self,
+        _: Request<csi::NodeGetVolumeHealthRequest>,
+    ) -> Result<Response<csi::NodeGetVolumeHealthResponse>> {
+        Err(Status::unimplemented("NodeGetVolumeHealth"))
+    }
+
+    async fn node_get_storage_health(
+        &self,
+        _: Request<csi::NodeGetStorageHealthRequest>,
+    ) -> Result<Response<csi::NodeGetStorageHealthResponse>> {
+        Err(Status::unimplemented("NodeGetStorageHealth"))
+    }
+
     async fn node_get_info(
         &self,
         request: Request<csi::NodeGetInfoRequest>,
     ) -> Result<Response<csi::NodeGetInfoResponse>> {
-        let csi::NodeGetInfoRequest {} = request.into_inner();
+        let csi::NodeGetInfoRequest { .. } = request.into_inner();
 
         Ok(Response::new(csi::NodeGetInfoResponse {
             node_id: self.node_id.clone(),

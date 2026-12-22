@@ -1,7 +1,7 @@
 #[cfg(feature = "client")]
 use jiff::Timestamp;
 #[cfg(feature = "client")]
-use jsonwebtoken::{Algorithm, DecodingKey, TokenData, Validation, decode};
+use jsonwebtoken::{Algorithm, Validation, dangerous::insecure_decode, get_current_timestamp};
 #[cfg(feature = "schemars")]
 use schemars::JsonSchema;
 #[cfg(feature = "serde")]
@@ -30,30 +30,28 @@ pub(crate) struct JsonWebTokenClaims {
 #[cfg(feature = "client")]
 impl JsonWebTokenClaims {
     pub(crate) fn decode(token: &str) -> Result<Self, ErrorKind> {
-        // TODO: Validate JWT Claims
-        let key = DecodingKey::from_secret(b"");
-        let validation = {
-            let mut validation = Validation::default();
-            validation.algorithms.push(Algorithm::HS512);
-            validation.algorithms.push(Algorithm::RS256);
-            validation.algorithms.push(Algorithm::RS512);
-            validation.insecure_disable_signature_validation();
-            validation.validate_aud = false;
-            validation
-        };
-
-        decode::<Self>(token, &key, &validation)
-            .map(|TokenData { claims, header: _ }| claims)
-            .map_err(|e| match e.kind() {
-                ::jsonwebtoken::errors::ErrorKind::ExpiredSignature => {
-                    ErrorKind::InvalidToken(ErrorInvalidToken::AccessTokenExpired)
-                }
-                _ => {
-                    #[cfg(feature = "tracing")]
-                    ::tracing::warn!("{e}");
-                    ErrorKind::InvalidToken(ErrorInvalidToken::MalformedJwtToken)
-                }
-            })
+        let token = insecure_decode::<Self>(token).map_err(|error| {
+            #[cfg(feature = "tracing")]
+            ::tracing::warn!("{error}");
+            ErrorKind::InvalidToken(ErrorInvalidToken::MalformedJwtToken)
+        })?;
+        if !matches!(
+            token.header.alg,
+            Algorithm::HS256 | Algorithm::HS512 | Algorithm::RS256 | Algorithm::RS512
+        ) {
+            return Err(ErrorKind::InvalidToken(
+                ErrorInvalidToken::MalformedJwtToken,
+            ));
+        }
+        let claims = token.claims;
+        let expires = u64::try_from(claims.exp)
+            .map_err(|_| ErrorKind::InvalidToken(ErrorInvalidToken::MalformedJwtToken))?;
+        if expires < get_current_timestamp().saturating_sub(Validation::default().leeway) {
+            return Err(ErrorKind::InvalidToken(
+                ErrorInvalidToken::AccessTokenExpired,
+            ));
+        }
+        Ok(claims)
     }
 
     #[inline]

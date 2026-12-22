@@ -65,7 +65,11 @@ impl ::openark_admission_controller_base::AdmissionController for AdmissionContr
         Ok(match result {
             AdmissionResult::Deny { message } => response.deny(message),
             AdmissionResult::Pass => response,
-            AdmissionResult::Patch { operations: patch } => response.with_patch(patch)?,
+            AdmissionResult::Patch { operations: patch } => {
+                // kube and the admission API use different json-patch types.
+                let operations = ::serde_json::to_value(patch)?;
+                response.with_patch(::serde_json::from_value(operations)?)?
+            }
         })
     }
 }

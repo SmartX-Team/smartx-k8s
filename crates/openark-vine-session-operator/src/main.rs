@@ -5,16 +5,12 @@ use std::{collections::BTreeMap, iter, sync::Arc, time::Duration};
 use clap::Parser;
 use convert_case::{Case, Casing};
 use futures::StreamExt;
-use jiff::Timestamp;
+use k8s_openapi::jiff::Timestamp;
 use k8s_openapi::{
     api::core::v1::{Node, ObjectReference, Pod},
     apimachinery::pkg::apis::meta::v1::{OwnerReference, Time},
 };
-use kcr_argoproj_io::v1alpha1::applications::{
-    Application, ApplicationDestination, ApplicationIgnoreDifferences, ApplicationSources,
-    ApplicationSourcesHelm, ApplicationSpec, ApplicationSyncPolicy, ApplicationSyncPolicyAutomated,
-    ApplicationSyncPolicyManagedNamespaceMetadata,
-};
+use kube::core::DynamicObject as Application;
 use kube::{
     Api, Client, Error, Resource, ResourceExt, Result,
     api::{
@@ -380,7 +376,7 @@ fn build_app(
                 let labels = profile.labels().clone();
                 session.append_labels(labels)
             }),
-            name: Some(name),
+            name: Some(name.clone()),
             namespace: ctx.args.operator.namespace.clone(),
             // The default behaviour is foreground cascading deletion
             // TODO: Can be changed: https://github.com/argoproj/argo-cd/issues/21035
@@ -392,70 +388,34 @@ fn build_app(
             ]),
             ..Default::default()
         },
-        // TODO: to be implemented
-        spec: ApplicationSpec {
-            destination: ApplicationDestination {
-                name: Some(ctx.args.destination_name.clone()),
-                namespace: Some(namespace),
-                server: None,
-            },
-            ignore_differences: Some(vec![ApplicationIgnoreDifferences {
-                group: Some("kubevirt.io".into()),
-                kind: "VirtualMachine".into(),
-                name: None,
-                json_pointers: Some(vec![
-                    "/spec/template/spec/domain/resources/limits/memory".into(),
-                ]),
-                ..Default::default()
-            }]),
-            info: None,
-            project: ctx.args.project_name.clone(),
-            revision_history_limit: None,
-            source: None,
-            source_hydrator: None,
-            sources: Some(vec![ApplicationSources {
-                helm: Some(ApplicationSourcesHelm {
-                    release_name: Some("session".into()), // FIXED
-                    value_files: None,
-                    values_object: Some(
-                        ::serde_json::to_value(&owned_spec)
-                            .and_then(::serde_json::from_value)
-                            .map_err(Error::SerdeError)?,
-                    ),
-                    ..Default::default()
-                }),
-                path: Some(ctx.args.api.source_path().into()),
-                repo_url: ctx.args.api.source_repo_url().to_string(),
-                target_revision: Some(ctx.args.api.source_repo_revision().into()),
-                ..Default::default()
-            }]),
-            sync_policy: Some(ApplicationSyncPolicy {
-                automated: Some(ApplicationSyncPolicyAutomated {
-                    allow_empty: None,
-                    enabled: Some(true),
-                    prune: Some(true),
-                    self_heal: Some(true),
-                }),
-                managed_namespace_metadata: Some(ApplicationSyncPolicyManagedNamespaceMetadata {
-                    annotations: None,
-                    labels: Some({
-                        let mut map = BTreeMap::default();
-                        map.insert(
-                            "pod-security.kubernetes.io/enforce".into(),
-                            "privileged".into(),
-                        );
-                        map
-                    }),
-                }),
-                retry: None,
-                sync_options: Some(vec![
-                    "CreateNamespace=true".into(),
-                    "RespectIgnoreDifferences=true".into(),
-                    "ServerSideApply=true".into(),
-                ]),
-            }),
-        },
-        status: None,
+        data: json!({
+            "spec": {
+                "destination": { "name": ctx.args.destination_name, "namespace": namespace },
+                "ignoreDifferences": [{
+                    "group": "kubevirt.io",
+                    "kind": "VirtualMachine",
+                    "jsonPointers": ["/spec/template/spec/domain/resources/limits/memory"]
+                }],
+                "project": ctx.args.project_name,
+                "sources": [{
+                    "helm": {
+                        "releaseName": "session",
+                        "valuesObject": ::serde_json::to_value(&owned_spec).map_err(Error::SerdeError)?
+                    },
+                    "path": ctx.args.api.source_path(),
+                    "repoURL": ctx.args.api.source_repo_url().to_string(),
+                    "targetRevision": ctx.args.api.source_repo_revision()
+                }],
+                "syncPolicy": {
+                    "automated": { "enabled": true, "prune": true, "selfHeal": true },
+                    "managedNamespaceMetadata": {
+                        "labels": { "pod-security.kubernetes.io/enforce": "privileged" }
+                    },
+                    "syncOptions": ["CreateNamespace=true", "RespectIgnoreDifferences=true", "ServerSideApply=true"]
+                }
+            }
+        }),
+        ..Application::new(&name, &::openark_vine_session_api::application_resource())
     }))
 }
 
@@ -537,10 +497,9 @@ async fn sync_app(ctx: &Context, node: &Node, timestamp: Timestamp) -> Result<bo
                     }
                     // The app should be synced
                     None => match app
-                        .status
-                        .as_ref()
-                        .and_then(|status| status.sync.as_ref())
-                        .map(|sync| sync.status.as_str())
+                        .data
+                        .pointer("/status/sync/status")
+                        .and_then(|v| v.as_str())
                     {
                         // The app is synced
                         Some("Synced") => {
@@ -804,7 +763,11 @@ async fn try_main(args: Args) -> Result<()> {
         install_crds(&args.operator, &client).await?;
     }
 
-    let api_app = Api::namespaced(client.clone(), &args.session_namespace);
+    let api_app = Api::namespaced_with(
+        client.clone(),
+        &args.session_namespace,
+        &::openark_vine_session_api::application_resource(),
+    );
     let api_binding = match args.operator.namespace.as_deref() {
         Some(ns) => Api::namespaced(client.clone(), ns),
         None => Api::all(client.clone()),

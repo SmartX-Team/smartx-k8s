@@ -21,7 +21,6 @@ use std::{
 use anyhow::{Result, anyhow};
 #[cfg(feature = "clap")]
 use clap::Parser;
-use jiff::{SignedDuration, Timestamp};
 #[cfg(feature = "serde")]
 use k8s_openapi::Resource;
 use k8s_openapi::{
@@ -30,8 +29,12 @@ use k8s_openapi::{
         api::resource::Quantity,
         apis::meta::v1::{ObjectMeta, Time},
     },
+    jiff::{SignedDuration, Timestamp},
 };
-use kube::ResourceExt;
+use kube::{
+    ResourceExt,
+    core::{ApiResource, GroupVersionKind},
+};
 use kube_quantity::ParsedQuantity;
 use regex::Regex;
 #[cfg(feature = "schemars")]
@@ -1003,6 +1006,15 @@ impl ProfileState<'_> {
     pub const fn has_changed(&self) -> bool {
         matches!(self, Self::Changed(_) | Self::Deleted(_))
     }
+}
+
+/// Return the `ApiResource` of Argo `Application`.
+pub fn application_resource() -> ApiResource {
+    ApiResource::from_gvk(&GroupVersionKind::gvk(
+        "argoproj.io",
+        "v1alpha1",
+        "Application",
+    ))
 }
 
 /// Return `true` if the taint is a kind of `key:_=NoExecute`

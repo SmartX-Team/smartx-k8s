@@ -1,8 +1,7 @@
 use actix_web::{HttpResponse, Responder, Scope, get, web};
 use itertools::Itertools;
 use k8s_openapi::apimachinery::pkg::api::resource::Quantity;
-use kcr_argoproj_io::v1alpha1::applications::Application;
-use kube::{Api, Client, ResourceExt, api::ListParams};
+use kube::{Api, Client, ResourceExt, api::ListParams, core::DynamicObject as Application};
 use kube_quantity::ParsedQuantity;
 use openark_vine_oauth::User;
 use openark_vine_session_api::{
@@ -33,7 +32,10 @@ pub async fn list(
     kube: web::Data<Client>,
     user: User,
 ) -> impl Responder {
-    let api = Api::<Application>::default_namespaced(kube.as_ref().clone());
+    let api = Api::<Application>::default_namespaced_with(
+        kube.as_ref().clone(),
+        &::openark_vine_session_api::application_resource(),
+    );
     let lp = ListParams {
         label_selector: Some(build_label_selector(labels, None, &user)),
         ..Default::default()
@@ -64,19 +66,9 @@ pub async fn list(
 }
 
 fn convert(app: Application, apiserver_base_url: Option<&str>) -> Option<Session> {
-    let values = app
-        .spec
-        .sources
-        .as_ref()?
-        .first()?
-        .helm
-        .as_ref()?
-        .values_object
-        .as_ref()?;
-
-    let profile: OwnedSessionProfileSpec = ::serde_json::to_value(values)
-        .and_then(::serde_json::from_value)
-        .ok()?;
+    let values = app.data.pointer("/spec/sources/0/helm/valuesObject")?;
+    let profile: OwnedSessionProfileSpec = ::serde_json::from_value(values.clone()).ok()?;
+    let region = app.data.pointer("/spec/destination/name")?.as_str()?;
 
     let limits = profile
         .session
@@ -98,8 +90,8 @@ fn convert(app: Application, apiserver_base_url: Option<&str>) -> Option<Session
     Some(Session {
         name: app.name_any(),
         region: SessionRegion {
-            name: app.spec.destination.name.clone()?,
-            title: Some(app.spec.destination.name?),
+            name: region.to_owned(),
+            title: Some(region.to_owned()),
         },
         node: profile.node.clone(),
         user: profile
@@ -123,10 +115,9 @@ fn convert(app: Application, apiserver_base_url: Option<&str>) -> Option<Session
         },
         created_at: Some(app.metadata.creation_timestamp.map(|time| time.0)?),
         started_at: app
-            .status
-            .as_ref()
-            .and_then(|status| status.operation_state.as_ref())
-            .and_then(|state| state.finished_at.as_ref())
+            .data
+            .pointer("/status/operationState/finishedAt")
+            .and_then(|v| v.as_str())
             .and_then(|time| time.parse().ok()),
         completed_at: None,
         resource_annotations: SessionResourceAnnotations {
@@ -220,10 +211,9 @@ fn convert(app: Application, apiserver_base_url: Option<&str>) -> Option<Session
             },
         },
         status: match app
-            .status
-            .as_ref()
-            .and_then(|status| status.health.as_ref())
-            .and_then(|health| health.status.as_deref())
+            .data
+            .pointer("/status/health/status")
+            .and_then(|v| v.as_str())
         {
             Some("Healthy") => SessionStatus {
                 level: Some(SessionStatusLevel::Info),

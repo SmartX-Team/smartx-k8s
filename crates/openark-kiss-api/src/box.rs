@@ -111,7 +111,12 @@ impl BoxCrd {
         self.status
             .as_ref()
             .map(|status| status.last_updated)
-            .or_else(|| self.metadata.creation_timestamp.as_ref().map(|time| time.0))
+            .or_else(|| {
+                self.metadata
+                    .creation_timestamp
+                    .as_ref()
+                    .and_then(|time| Timestamp::from_nanosecond(time.0.as_nanosecond()).ok())
+            })
     }
 }
 
@@ -126,6 +131,7 @@ pub struct BoxStatus {
     pub access: BoxAccessSpec,
     #[cfg_attr(feature = "serde", serde(default))]
     pub bind_group: Option<BoxGroupSpec>,
+    #[cfg_attr(feature = "schemars", schemars(with = "String", extend("format" = "date-time")))]
     pub last_updated: Timestamp,
 }
 

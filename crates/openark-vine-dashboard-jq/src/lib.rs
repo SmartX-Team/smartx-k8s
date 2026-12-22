@@ -3,15 +3,17 @@ pub mod error;
 use std::fmt;
 
 use jaq_core::{
-    Compiler, Ctx, Native, RcIter,
+    Compiler, Ctx, Vars,
+    data::JustLut,
     load::{Arena, File, Loader, import},
+    unwrap_valr,
 };
 use jaq_json::Val;
-use serde_json::{Number, Value};
+use serde_json::Value;
 
 use self::error::{Error, FileReports, Result, compile_errors, load_errors};
 
-type Filter = ::jaq_core::Filter<Native<Val>>;
+type Filter = ::jaq_core::Filter<JustLut<Val>>;
 
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Settings {
@@ -36,44 +38,21 @@ pub fn run(filter: &str, input: &str, settings: &Settings) -> Result<Value> {
 }
 
 fn convert_value(val: &Val) -> Result<Value> {
-    match val {
-        Val::Null => Ok(Value::Null),
-        Val::Bool(v) => Ok(Value::Bool(*v)),
-        Val::Int(v) => Number::from_i128(*v as _)
-            .map(Value::Number)
-            .ok_or(Error::InvalidNumber),
-        Val::Float(v) => Number::from_f64(*v)
-            .map(Value::Number)
-            .ok_or(Error::InvalidNumber),
-        Val::Num(v) => v.parse().map(Value::Number).map_err(Error::Json),
-        Val::Str(v) => Ok(Value::String((**v).clone())),
-        Val::Arr(list) => list
-            .iter()
-            .map(convert_value)
-            .collect::<Result<_>>()
-            .map(Value::Array),
-        Val::Obj(map) => map
-            .iter()
-            .map(|(key, val)| convert_value(val).map(|val| ((**key).clone(), val)))
-            .collect::<Result<_>>()
-            .map(Value::Object),
-    }
+    ::serde_json::from_str(&val.to_string()).map_err(Error::Json)
 }
 
 fn process(filter: &str, input: &str, settings: &Settings, mut f: impl FnMut(Val)) -> Result<()> {
     let (_vals, filter) = parse::<&str>(filter, &[]).map_err(Error::Report)?;
 
-    let inputs = read_str(settings, input);
-
-    let inputs = Box::new(inputs) as Box<dyn Iterator<Item = Result<_, _>>>;
-    let null = Box::new(core::iter::once(Ok(Val::Null))) as Box<dyn Iterator<Item = _>>;
-
-    let inputs = RcIter::new(inputs);
-    let null = RcIter::new(null);
-
-    for x in if settings.null_input { &null } else { &inputs } {
+    let inputs: Box<dyn Iterator<Item = _>> = if settings.null_input {
+        Box::new(core::iter::once(Ok(Val::Null)))
+    } else {
+        read_str(settings, input)
+    };
+    for x in inputs {
         let x = x.map_err(Error::Hifijson)?;
-        for y in filter.run((Ctx::new([], &inputs), x)) {
+        let ctx = Ctx::<JustLut<Val>>::new(&filter.lut, Vars::new([]));
+        for y in filter.id.run((ctx, x)).map(unwrap_valr) {
             f(y.map_err(Error::Jaq)?);
         }
     }
@@ -85,7 +64,11 @@ where
     V: fmt::Display,
 {
     let arena = Arena::default();
-    let loader = Loader::new(::jaq_std::defs().chain(::jaq_json::defs()));
+    let loader = Loader::new(
+        ::jaq_core::defs()
+            .chain(::jaq_std::defs())
+            .chain(::jaq_json::defs()),
+    );
     let modules = loader
         .load(&arena, File { path: (), code })
         .map_err(load_errors)?;
@@ -95,7 +78,11 @@ where
 
     let vars: Vec<_> = vars.iter().map(|v| format!("${v}")).collect();
     let compiler = Compiler::default()
-        .with_funs(::jaq_std::funs().chain(::jaq_json::funs()))
+        .with_funs(
+            ::jaq_core::funs()
+                .chain(::jaq_std::funs())
+                .chain(::jaq_json::funs()),
+        )
         .with_global_vars(vars.iter().map(|v| v.as_str()));
     let filter = compiler.compile(modules).map_err(compile_errors)?;
     Ok((vals, filter))
@@ -122,11 +109,7 @@ fn raw_input(slurp: bool, input: &str) -> impl Iterator<Item = &str> {
 }
 
 fn json_slice(slice: &[u8]) -> impl Iterator<Item = Result<Val, String>> + '_ {
-    let mut lexer = ::hifijson::SliceLexer::new(slice);
-    core::iter::from_fn(move || {
-        use ::hifijson::token::Lex;
-        Some(Val::parse(lexer.ws_token()?, &mut lexer).map_err(|e| e.to_string()))
-    })
+    ::jaq_json::read::parse_many(slice).map(|v| v.map_err(|e| e.to_string()))
 }
 
 fn collect_if<'a, T: 'a + FromIterator<T>, E: 'a>(

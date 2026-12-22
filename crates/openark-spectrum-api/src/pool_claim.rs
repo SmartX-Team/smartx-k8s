@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 
-use jiff::Timestamp;
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::{Condition, Time};
 #[cfg(feature = "kube")]
 use kube::CustomResource;
@@ -224,7 +223,7 @@ impl Default for PoolClaimStatus {
 impl PoolClaimStatus {
     fn default_conditions() -> Vec<Condition> {
         vec![Condition {
-            last_transition_time: Time(Timestamp::default()),
+            last_transition_time: Time(Default::default()),
             message: "Waiting for class".into(),
             observed_generation: None,
             reason: "Pending".into(),

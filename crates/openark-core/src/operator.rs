@@ -3,10 +3,10 @@ use std::time::Duration;
 use async_trait::async_trait;
 #[cfg(feature = "clap")]
 use clap::Parser;
-use jiff::Timestamp;
 use k8s_openapi::{
     api::core::v1::ObjectReference,
     apimachinery::pkg::apis::meta::v1::{Condition, ObjectMeta, Time},
+    jiff::Timestamp,
 };
 use kube::{
     Api, Client, CustomResourceExt, Result,

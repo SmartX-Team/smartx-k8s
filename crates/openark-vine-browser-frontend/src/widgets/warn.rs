@@ -1,10 +1,10 @@
-use yew::{Html, Properties, function_component, html, html::ChildrenRenderer, virtual_dom::VNode};
+use yew::{AttrValue, Html, Properties, function_component, html};
 
 use crate::i18n::DynI18n;
 
 #[derive(Clone, Debug, PartialEq, Properties)]
 pub struct Props {
-    pub message: ChildrenRenderer<VNode>,
+    pub message: AttrValue,
 }
 
 #[function_component(Warn)]

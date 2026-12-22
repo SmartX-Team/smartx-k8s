@@ -3,7 +3,7 @@ use std::{cmp, fmt, ops};
 use jaq_core::{compile, load};
 use jaq_json::Val;
 
-type CodeBlock = ::codesnake::Block<::codesnake::CodeWidth<String>, String>;
+type CodeBlock = ::codesnake::Block<::codesnake::CodeWidth<String>, String, String>;
 pub type FileReports = (load::File<String, ()>, Vec<Report>);
 type StringColors = Vec<(String, Option<Color>)>;
 
@@ -41,13 +41,22 @@ impl Report {
             let text = text.into_iter().map(color_maybe).collect::<Vec<_>>();
             Label::new(range)
                 .with_text(text.join(""))
-                .with_style(move |s| color.apply(s).to_string())
+                .with_style(format!("{color:?}").to_ascii_lowercase())
         });
-        Block::new(idx, labels).unwrap().map_code(|c| {
-            let c = c.replace('\t', "    ");
-            let w = ::unicode_width::UnicodeWidthStr::width(&*c);
-            CodeWidth::new(c, cmp::max(w, 1))
-        })
+        Block::new(idx, labels)
+            .unwrap()
+            .map_code(|c| {
+                let c = c.replace('\t', "    ");
+                let w = ::unicode_width::UnicodeWidthStr::width(&*c);
+                CodeWidth::new(c, cmp::max(w, 1))
+            })
+            .with_paint(|f, style, code| {
+                if style.is_empty() {
+                    write!(f, "{code}")
+                } else {
+                    write!(f, "<span class={style}>{code}</span>")
+                }
+            })
     }
 
     #[inline]

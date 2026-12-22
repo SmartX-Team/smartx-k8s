@@ -192,7 +192,7 @@ impl_i18n! {
                 None => return "-".into(),
             };
 
-            let mut base = size.highest_one().unwrap_or(0) / 10;
+            let mut base = size.checked_ilog2().unwrap_or(0) / 10;
             let unit = match base {
                 0 => "",
                 1 => "Ki",

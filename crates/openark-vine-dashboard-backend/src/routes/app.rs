@@ -89,7 +89,9 @@ fn convert_catalog(labels: &LabelArgs, items: Vec<CatalogItemCrd>) -> Vec<Catalo
             name: item.name_any(),
             title: annotations.get(&labels.label_title).cloned(),
             description: annotations.get(&labels.label_description).cloned(),
-            created_at: item.creation_timestamp().map(|time| time.0),
+            created_at: item
+                .creation_timestamp()
+                .and_then(|time| ::jiff::Timestamp::from_nanosecond(time.0.as_nanosecond()).ok()),
             updated_at: None,
             spec: item.spec,
         });

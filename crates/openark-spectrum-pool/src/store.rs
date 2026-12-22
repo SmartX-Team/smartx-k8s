@@ -8,7 +8,7 @@ use openark_spectrum_api::{
     schema::{CommitState, PoolResource},
 };
 use redb::{
-    Database, Error, ReadOnlyTable, ReadableDatabase, Table, TableDefinition,
+    Database, Error, ReadOnlyTable, ReadableDatabase, ReadableTable, Table, TableDefinition,
     backends::{FileBackend, InMemoryBackend},
 };
 
@@ -37,7 +37,7 @@ impl StoreArgs {
                     .truncate(false)
                     .open(path)?;
 
-                let backend = FileBackend::new(file)?;
+                let backend = FileBackend::new(file);
                 Database::builder().create_with_backend(backend)?
             }
             None => {

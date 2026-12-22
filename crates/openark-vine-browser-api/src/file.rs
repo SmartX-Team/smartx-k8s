@@ -21,6 +21,10 @@ pub struct FileTimestamp {
     pub by: Option<UserRef>,
 
     /// The observed timestamp.
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(with = "String", extend("format" = "date-time"))
+    )]
     #[cfg_attr(feature = "serde", serde(rename = "at"))]
     pub timestamp: Timestamp,
 }

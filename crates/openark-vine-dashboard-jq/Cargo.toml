@@ -23,7 +23,6 @@ workspace = true
 default = ["std"]
 std = [
     "dep:jaq-std",
-    "hifijson/std",
     "jaq-core/std",
     "jaq-std?/std",
     "serde-json/std",
@@ -35,11 +34,11 @@ tracing = ["jaq-std?/log"]
 
 [dependencies]
 codesnake = { workspace = true }
-hifijson = { workspace = true, features = ["alloc"] }
 jaq-core = { workspace = true }
 jaq-json = { workspace = true }
 jaq-std = { workspace = true, optional = true, features = [
     "format",
+    "log",
     "math",
     "regex",
     "time",

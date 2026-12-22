@@ -115,7 +115,6 @@ jsonwebtoken = { workspace = true }
 k8s-openapi = { workspace = true, features = [
     # "std",
 ] }
-kcr-argoproj-io = { workspace = true }
 kube = { workspace = true, features = ["admission"] }
 kube-quantity = { workspace = true }
 reqwest = { workspace = true }

@@ -24,7 +24,6 @@ default = []
 std = [
     "anyhow?/std",
     "http?/std",
-    "jiff/std",
     # "k8s-openapi/std",
     "openark-core?/std",
     "ordered-float/std",
@@ -49,7 +48,6 @@ operator = ["kube", "openark-core/operator"]
 schemars = ["dep:schemars", "k8s-openapi/schemars", "serde"]
 serde = [
     "dep:serde",
-    "jiff/serde",
     "ordered-float/serde",
     "url?/serde",
     "uuid/serde",
@@ -67,13 +65,11 @@ openark-core = { workspace = true, optional = true }
 anyhow = { workspace = true, optional = true }
 async-trait = { workspace = true, optional = true }
 http = { workspace = true, optional = true }
-jiff = { workspace = true, features = ["alloc"] }
 k8s-openapi = { workspace = true }
 kube = { workspace = true, features = ["client", "derive"] }
 ordered-float = { workspace = true }
 schemars = { workspace = true, optional = true, features = [
     "derive",
-    "jiff02",
     "uuid1",
 ] }
 serde = { workspace = true, optional = true, features = ["alloc", "derive"] }

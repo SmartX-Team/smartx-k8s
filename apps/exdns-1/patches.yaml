@@ -8,3 +8,4 @@ service:
   labels:
     {{ index .Values.openark.labels "org.ulagbulag.io/is-external" | quote }}: "true"
   loadBalancerIP: {{ .Values.ingress.loadBalancerIPs.ns1 | quote }}
+  useTcp: true

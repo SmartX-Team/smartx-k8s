@@ -306,7 +306,7 @@ impl<K, T> UseHttpHandleRenderRaw<K, T> for UseStateHandle<HttpContext<K, T>> {
             <div class="px-5">
                 <Error
                     message={ i18n.alert_unknown() }
-                    details={ error }
+                    details={ error.as_ref().clone() }
                 />
             </div>
         </> }

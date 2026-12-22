@@ -74,7 +74,6 @@ k8s-openapi = { workspace = true, optional = true, features = ["schemars"] }
 kube = { workspace = true, optional = true, features = ["derive"] }
 schemars = { workspace = true, optional = true, features = [
     "derive",
-    "jiff02",
     "url2",
 ] }
 serde = { workspace = true, optional = true, features = ["alloc", "derive"] }

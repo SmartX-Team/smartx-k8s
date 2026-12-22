@@ -16,11 +16,7 @@ use futures::{
     TryStreamExt,
     stream::{FuturesOrdered, FuturesUnordered},
 };
-use hickory_resolver::{
-    Resolver,
-    name_server::{GenericConnector, TokioConnectionProvider},
-    proto::runtime::TokioRuntimeProvider,
-};
+use hickory_resolver::{TokioResolver, proto::rr::RData};
 use jiff::{SignedDuration, Timestamp};
 use tokio::sync::{Mutex, MutexGuard};
 use tonic::{
@@ -182,15 +178,14 @@ pub(crate) struct Server {
     pond_port: u16,
     pond_protocol: String,
     pond_ttl: SignedDuration,
-    resolver: Resolver<GenericConnector<TokioRuntimeProvider>>,
+    resolver: TokioResolver,
     state: Mutex<State>,
 }
 
 impl Server {
     pub(crate) async fn try_new(default: super::DefaultSettings) -> Result<Self, Error> {
         // Construct a new Resolver with default configuration options
-        let provider = TokioConnectionProvider::default();
-        let resolver = Resolver::builder(provider)?.build();
+        let resolver = TokioResolver::builder_tokio()?.build()?;
 
         // Initialize ponds
         let server = Self {
@@ -214,17 +209,16 @@ impl Server {
                 let port = self.pond_port;
                 let protocol = &self.pond_protocol;
                 Ok(lookup
+                    .answers()
                     .iter()
+                    .filter_map(|record| match &record.data {
+                        RData::A(address) => Some(address),
+                        _ => None,
+                    })
                     .filter_map(|record| format!("{protocol}://{record}:{port}").parse().ok())
                     .collect())
             }
-            Err(error)
-                if error
-                    .proto()
-                    .is_some_and(|proto| proto.kind().is_no_records_found()) =>
-            {
-                Ok(Default::default())
-            }
+            Err(error) if error.is_no_records_found() => Ok(Default::default()),
             Err(error) => Err(Status::internal(error.to_string())),
         }
     }
@@ -707,6 +701,7 @@ impl Controller for Server {
             volume_id,
             node_id,
             secrets,
+            ..
         } = request;
 
         // ****************************************
@@ -883,6 +878,27 @@ impl Controller for Server {
         #[cfg(feature = "tracing")]
         warn!("request = {:#?}", request.into_inner());
         crate::todo!("controller_get_volume")
+    }
+
+    async fn controller_list_volume_health(
+        &self,
+        _: Request<csi::ControllerListVolumeHealthRequest>,
+    ) -> Result<Response<csi::ControllerListVolumeHealthResponse>> {
+        Err(Status::unimplemented("ControllerListVolumeHealth"))
+    }
+
+    async fn controller_get_volume_health(
+        &self,
+        _: Request<csi::ControllerGetVolumeHealthRequest>,
+    ) -> Result<Response<csi::ControllerGetVolumeHealthResponse>> {
+        Err(Status::unimplemented("ControllerGetVolumeHealth"))
+    }
+
+    async fn controller_get_node_info(
+        &self,
+        _: Request<csi::ControllerGetNodeInfoRequest>,
+    ) -> Result<Response<csi::ControllerGetNodeInfoResponse>> {
+        Err(Status::unimplemented("ControllerGetNodeInfo"))
     }
 
     async fn controller_modify_volume(
