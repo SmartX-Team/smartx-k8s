@@ -11,7 +11,7 @@ set -e -o pipefail
 set -x
 
 WESTON_REPO="https://gitlab.freedesktop.org/wayland/weston.git"
-WESTON_VERSION="12.0"
+WESTON_VERSION="14.0"
 
 # Download
 WESTON_SRC="/opt/weston"

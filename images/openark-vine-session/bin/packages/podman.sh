@@ -11,9 +11,9 @@ set -e -o pipefail
 set -x
 
 CRUN_REPO="https://github.com/containers/crun.git"
-CRUN_VERSION="1.21"
+CRUN_VERSION="1.32"
 PODMAN_REPO="https://github.com/containers/podman.git"
-PODMAN_VERSION="5.5"
+PODMAN_VERSION="5.6"
 
 {{- if eq "debian" .Values.dist.current.kind }}
 apt-mark hold crun podman

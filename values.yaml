@@ -83,7 +83,7 @@ build:
     baseUrl: https://storage.googleapis.com/golang
     image:
       repo: docker.io/library/golang
-    version: 1.25.5
+    version: 1.27.5
 
   # Kubernetes Configuration
   kube:
@@ -107,23 +107,23 @@ build:
 
   # NodeJS Toolchain Configuration
   node:
-    version: "22"
+    version: "26"
 
   # Node Version Manager Toolchain Configuration
   nvm:
-    version: "0.40.2"
+    version: "0.42.0"
 
   # Python Toolchain Configuration
   python:
     image:
       repo: docker.io/library/python
-    version: "3.13"
+    version: "3.14"
 
   # Ruby Toolchain Configuration
   ruby:
     image:
       repo: docker.io/library/ruby
-    version: "3.4"
+    version: "4.0"
 
   # Rust Toolchain Configuration
   rust:
@@ -221,7 +221,7 @@ driver:
     cuda:
       image:
         repo: nvcr.io/nvidia/cuda
-        version: 13.4.1
+        version: 13.5.1
     gpu:
       eula: false
       version: 580.178.04
