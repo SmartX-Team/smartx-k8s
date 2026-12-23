@@ -35,6 +35,33 @@ watchedResources:
 
 # Serve explicit stellax.kr queries through the in-cluster authority.
 extraZonePlugins:
+  - name: template
+    parameters: IN ANY mobilex.kr
+    configBlock: |-
+      match ^_acme-challenge[.](ambassador[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](api[.]minio[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](ask[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](boxsync[.]ops[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](console[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](dashboard[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](dreamai[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](gamja[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](get[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](go[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](harbor[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](landscape[.]hoya[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](minio[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](relay[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](vnc[.]353a482a-8fe0-1115-f876-48210b781ebb[.]node[.]sessions[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](vnc[.]7c960d66-f60e-33e9-a423-48210b5172a8[.]node[.]sessions[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](vnc[.]b964247c-bfde-11d3-8000-48210b95744d[.]node[.]sessions[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](vnc[.]bd8b6ee8-bfde-11d3-8000-48210b9d1664[.]node[.]sessions[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](vnc[.]bfa3db16-bfde-11d3-8000-48210b9d2101[.]node[.]sessions[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](vnc[.]bfe21f48-bfde-11d3-8000-48210b9d2cdf[.]node[.]sessions[.]mobilex[.]kr)[.]$
+      match ^_acme-challenge[.](vnc[.]c799c723-83f7-60e7-1bfd-48210b781fcd[.]node[.]sessions[.]mobilex[.]kr)[.]$
+      answer "{{ .Name }} 60 IN CNAME {{ index .Match 1 }}.acme-validation.stellax.kr."
+      fallthrough
   - name: log
   - name: errors
   - name: health
