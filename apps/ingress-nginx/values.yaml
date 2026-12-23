@@ -75,3 +75,30 @@ controller:
 rbac:
   create: true
   scope: false
+
+smartx:
+  ingress:
+    dns01Nameserver: "10.76.250.54:53"
+    dns01Hosts:
+      - ambassador.mobilex.kr
+      - api.minio.mobilex.kr
+      - ask.mobilex.kr
+      - boxsync.ops.mobilex.kr
+      - console.mobilex.kr
+      - dashboard.mobilex.kr
+      - dreamai.mobilex.kr
+      - gamja.mobilex.kr
+      - get.mobilex.kr
+      - go.mobilex.kr
+      - harbor.mobilex.kr
+      - landscape.hoya.mobilex.kr
+      - minio.mobilex.kr
+      - mobilex.kr
+      - relay.mobilex.kr
+      - vnc.353a482a-8fe0-1115-f876-48210b781ebb.node.sessions.mobilex.kr
+      - vnc.7c960d66-f60e-33e9-a423-48210b5172a8.node.sessions.mobilex.kr
+      - vnc.b964247c-bfde-11d3-8000-48210b95744d.node.sessions.mobilex.kr
+      - vnc.bd8b6ee8-bfde-11d3-8000-48210b9d1664.node.sessions.mobilex.kr
+      - vnc.bfa3db16-bfde-11d3-8000-48210b9d2101.node.sessions.mobilex.kr
+      - vnc.bfe21f48-bfde-11d3-8000-48210b9d2cdf.node.sessions.mobilex.kr
+      - vnc.c799c723-83f7-60e7-1bfd-48210b781fcd.node.sessions.mobilex.kr

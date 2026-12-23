@@ -11,6 +11,20 @@ spec:
       name: "{{ .Values.smartx.ingress.domainName }}-cluster-issuer"
     server: https://acme-v02.api.letsencrypt.org/directory
     solvers:
+      {{- with .Values.smartx.ingress.dns01Hosts }}
+      - selector:
+          dnsNames:
+            {{- toYaml . | nindent 12 }}
+        dns01:
+          cnameStrategy: Follow
+          rfc2136:
+            nameserver: {{ required "smartx.ingress.dns01Nameserver is required when DNS-01 is enabled" $.Values.smartx.ingress.dns01Nameserver | quote }}
+            tsigKeyName: acme-validation.
+            tsigAlgorithm: HMACSHA256
+            tsigSecretSecretRef:
+              name: acme-validation-rfc2136
+              key: tsig
+      {{- end }}
       - http01:
           ingress:
             class: {{ .Values.smartx.ingress.domainName | quote }}
