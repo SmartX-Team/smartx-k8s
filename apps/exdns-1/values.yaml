@@ -32,3 +32,23 @@ watchedResources:
   - Ingress
   - Service
   - TLSRoute
+
+# Serve explicit stellax.kr queries through the in-cluster authority.
+extraZonePlugins:
+  - name: log
+  - name: errors
+  - name: health
+    configBlock: |-
+      lameduck 5s
+  - name: ready
+  - name: prometheus
+    parameters: 0.0.0.0:9153
+  - name: forward
+    parameters: stellax.kr 10.79.147.247 10.74.36.227
+    configBlock: |-
+      health_check 5s no_rec domain stellax.kr.
+  - name: forward
+    parameters: . /etc/resolv.conf
+  - name: loop
+  - name: reload
+  - name: loadbalance
